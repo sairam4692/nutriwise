@@ -1,0 +1,1174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NutriWise — Healthy Food vs Junk Food Analyzer</title>
+<meta name="description" content="AI-powered nutrition analyzer: scan any food, get an instant health score, personalized diet plans, calculators and more.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Inter:wght@400;500;600;700&family=Barlow+Condensed:wght@500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.3/chart.umd.min.js"></script>
+<style>
+/* ============ TOKENS ============ */
+:root{
+  --paper:#FAF8F2;
+  --paper-2:#F1EEE4;
+  --ink:#15231C;
+  --ink-soft:#4B5B52;
+  --line:rgba(21,35,28,0.14);
+  --glass-bg:rgba(255,255,255,0.55);
+  --glass-border:rgba(255,255,255,0.65);
+  --green-700:#1F6B3E;
+  --green-500:#2F9E58;
+  --green-300:#8FDDA6;
+  --green-100:#E4F5E9;
+  --amber-500:#EF9E2E;
+  --amber-100:#FCEDD4;
+  --coral-500:#E8543F;
+  --coral-100:#FBE1DC;
+  --lime-400:#C9E265;
+  --shadow-1: 0 1px 2px rgba(21,35,28,0.06), 0 8px 24px -8px rgba(21,35,28,0.12);
+  --shadow-2: 0 20px 60px -20px rgba(21,35,28,0.35);
+  --radius-lg:24px;
+  --radius-md:16px;
+  --radius-sm:10px;
+  --display:'Bricolage Grotesque', system-ui, sans-serif;
+  --body:'Inter', system-ui, sans-serif;
+  --mono:'JetBrains Mono', monospace;
+  --cond:'Barlow Condensed', system-ui, sans-serif;
+}
+html[data-theme="dark"]{
+  --paper:#0E1913;
+  --paper-2:#132019;
+  --ink:#EEF3EE;
+  --ink-soft:#9FB3A6;
+  --line:rgba(238,243,238,0.12);
+  --glass-bg:rgba(20,34,26,0.55);
+  --glass-border:rgba(255,255,255,0.08);
+  --green-100:#132A1D;
+  --amber-100:#2A2013;
+  --coral-100:#2C1815;
+  --shadow-1: 0 1px 2px rgba(0,0,0,0.3), 0 8px 24px -8px rgba(0,0,0,0.5);
+  --shadow-2: 0 20px 60px -20px rgba(0,0,0,0.7);
+}
+*{box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{
+  margin:0; background:var(--paper); color:var(--ink); font-family:var(--body);
+  transition:background .4s ease, color .4s ease; -webkit-font-smoothing:antialiased;
+  overflow-x:hidden;
+}
+@media (prefers-reduced-motion: reduce){ *{animation-duration:.01ms !important; transition-duration:.01ms !important;} html{scroll-behavior:auto;} }
+h1,h2,h3,h4{font-family:var(--display); margin:0; letter-spacing:-0.02em;}
+p{margin:0; color:var(--ink-soft); line-height:1.6;}
+a{color:inherit;}
+button{font-family:var(--body); cursor:pointer;}
+::selection{background:var(--lime-400); color:#15231C;}
+:focus-visible{outline:2px solid var(--green-500); outline-offset:2px;}
+
+.wrap{max-width:1200px; margin:0 auto; padding:0 24px;}
+section{padding:96px 0;}
+@media (max-width:720px){ section{padding:56px 0;} }
+
+.eyebrow{font-family:var(--cond); text-transform:uppercase; letter-spacing:0.14em; font-size:13px; font-weight:700; color:var(--green-500); display:flex; align-items:center; gap:8px;}
+.eyebrow::before{content:''; width:22px; height:2px; background:var(--green-500); display:inline-block; border-radius:2px;}
+
+/* ============ GLASS ============ */
+.glass{
+  background:var(--glass-bg); backdrop-filter:blur(18px) saturate(140%); -webkit-backdrop-filter:blur(18px) saturate(140%);
+  border:1px solid var(--glass-border); box-shadow:var(--shadow-1);
+}
+
+/* ============ NAV ============ */
+header.nav{
+  position:sticky; top:0; z-index:100; padding:14px 0;
+}
+.navbar{display:flex; align-items:center; justify-content:space-between; padding:10px 20px; border-radius:100px;}
+.logo{display:flex; align-items:center; gap:10px; font-weight:800; font-size:19px;}
+.logo-mark{width:34px; height:34px; border-radius:10px; background:linear-gradient(135deg, var(--green-500), var(--lime-400)); display:flex; align-items:center; justify-content:center; font-size:18px; box-shadow:0 4px 14px -2px rgba(47,158,88,0.5);}
+.nav-links{display:flex; gap:28px; list-style:none; margin:0; padding:0; font-size:14.5px; font-weight:600;}
+.nav-links a{text-decoration:none; opacity:0.75; transition:opacity .2s, color .2s; cursor:pointer;}
+.nav-links a:hover{opacity:1; color:var(--green-500);}
+.nav-actions{display:flex; align-items:center; gap:10px;}
+.icon-btn{width:40px; height:40px; border-radius:50%; border:1px solid var(--line); background:transparent; display:flex; align-items:center; justify-content:center; font-size:17px; transition:transform .2s, background .2s;}
+.icon-btn:hover{transform:translateY(-2px); background:var(--paper-2);}
+.btn{
+  display:inline-flex; align-items:center; gap:8px; justify-content:center; padding:12px 22px; border-radius:100px; font-weight:700; font-size:14.5px;
+  border:none; text-decoration:none; transition:transform .25s cubic-bezier(.2,.8,.2,1), box-shadow .25s; white-space:nowrap;
+}
+.btn:active{transform:scale(0.97);}
+.btn-primary{background:linear-gradient(135deg, var(--green-500), var(--green-700)); color:#fff; box-shadow:0 10px 24px -8px rgba(47,158,88,0.55);}
+.btn-primary:hover{transform:translateY(-2px); box-shadow:0 16px 30px -8px rgba(47,158,88,0.6);}
+.btn-ghost{background:var(--paper-2); color:var(--ink); border:1px solid var(--line);}
+.btn-ghost:hover{transform:translateY(-2px);}
+.hamburger{display:none; width:40px; height:40px; border-radius:50%; border:1px solid var(--line); background:transparent; align-items:center; justify-content:center;}
+.mobile-menu{display:none; flex-direction:column; gap:2px; padding:14px; margin-top:10px; border-radius:20px;}
+.mobile-menu a{padding:12px 10px; text-decoration:none; font-weight:600; border-radius:10px;}
+.mobile-menu a:hover{background:var(--paper-2);}
+@media (max-width:900px){
+  .nav-links{display:none;}
+  .hamburger{display:flex;}
+}
+
+/* ============ HERO ============ */
+.hero{padding-top:60px;}
+.hero-grid{display:grid; grid-template-columns:1.05fr 0.95fr; gap:56px; align-items:center;}
+@media (max-width:980px){ .hero-grid{grid-template-columns:1fr;} }
+.hero h1{font-size:clamp(38px,5.6vw,64px); line-height:1.03; font-weight:800;}
+.hero h1 em{font-style:normal; color:var(--green-500); position:relative;}
+.hero p.lead{font-size:18px; max-width:520px; margin-top:20px;}
+.hero-ctas{display:flex; gap:14px; margin-top:32px; flex-wrap:wrap;}
+.hero-tip{margin-top:28px; display:flex; align-items:center; gap:10px; font-size:13.5px; font-weight:600; color:var(--ink-soft);}
+.hero-tip .dot{width:8px;height:8px;border-radius:50%;background:var(--lime-400); box-shadow:0 0 0 4px rgba(201,226,101,0.25); animation:pulse 2s infinite;}
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:.4;}}
+
+/* nutrition label hero illustration */
+.label-card{position:relative; border-radius:20px; padding:22px 24px; background:var(--paper); border:3px solid var(--ink); box-shadow:var(--shadow-2); max-width:380px; margin-left:auto; overflow:hidden;}
+html[data-theme="dark"] .label-card{background:#101c15;}
+.label-card .scan{position:absolute; left:0; right:0; height:70px; background:linear-gradient(180deg, transparent, rgba(143,221,166,0.35), transparent); animation:scan 3.2s ease-in-out infinite;}
+@keyframes scan{0%{top:-70px;}60%{top:100%;}100%{top:100%;}}
+.label-title{font-family:var(--cond); font-weight:800; font-size:30px; letter-spacing:-0.01em; border-bottom:8px solid var(--ink); padding-bottom:8px; margin-bottom:6px;}
+.label-sub{font-size:12.5px; font-weight:600; border-bottom:1px solid var(--ink); padding-bottom:6px; margin-bottom:6px; display:flex; justify-content:space-between;}
+.label-row{display:flex; justify-content:space-between; font-family:var(--cond); font-size:15px; font-weight:600; border-bottom:1px solid var(--line); padding:5px 0;}
+.label-row b{font-weight:800;}
+.label-row.thick{border-bottom:4px solid var(--ink); font-size:17px;}
+.label-score{margin-top:12px; display:flex; align-items:center; gap:10px;}
+.label-badge{font-family:var(--cond); font-weight:800; font-size:13px; padding:5px 12px; border-radius:100px; background:var(--green-100); color:var(--green-700);}
+.floaty{position:absolute; font-size:26px; filter:drop-shadow(0 6px 10px rgba(0,0,0,0.15)); animation:float 6s ease-in-out infinite;}
+@keyframes float{0%,100%{transform:translateY(0) rotate(0deg);}50%{transform:translateY(-16px) rotate(8deg);}}
+
+/* ============ generic section header ============ */
+.sec-head{max-width:640px; margin-bottom:44px;}
+.sec-head h2{font-size:clamp(28px,3.6vw,42px); margin-top:10px;}
+.sec-head p{margin-top:12px; font-size:16px;}
+
+/* ============ health tip ticker ============ */
+.tip-bar{display:flex; align-items:center; gap:14px; padding:14px 22px; border-radius:100px; margin-bottom:0;}
+.tip-bar .tag{font-family:var(--cond); font-weight:800; font-size:12px; letter-spacing:.06em; padding:4px 10px; border-radius:100px; background:var(--amber-100); color:#8a5a12; flex-shrink:0;}
+html[data-theme="dark"] .tip-bar .tag{color:#f0c583;}
+.tip-bar span.txt{font-size:14px; font-weight:500;}
+
+/* ============ CARDS ============ */
+.card{border-radius:var(--radius-lg); padding:24px; transition:transform .35s cubic-bezier(.2,.8,.2,1), box-shadow .35s;}
+.card:hover{transform:translateY(-6px); box-shadow:var(--shadow-2);}
+
+/* ============ ANALYZER ============ */
+.analyzer-panel{display:grid; grid-template-columns:1fr; gap:28px;}
+.search-row{display:flex; gap:12px; flex-wrap:wrap; margin-bottom:24px;}
+.search-box{flex:1; min-width:220px; display:flex; align-items:center; gap:10px; padding:14px 18px; border-radius:100px;}
+.search-box input{flex:1; border:none; background:transparent; outline:none; font-size:15px; color:var(--ink); font-family:var(--body);}
+.chip-row{display:flex; gap:8px; flex-wrap:wrap; margin-bottom:22px;}
+.chip{padding:8px 16px; border-radius:100px; border:1px solid var(--line); background:transparent; font-size:13.5px; font-weight:600; color:var(--ink-soft); transition:all .2s;}
+.chip.active, .chip:hover{background:var(--green-500); color:#fff; border-color:var(--green-500);}
+.food-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:16px;}
+.food-tile{border-radius:18px; padding:16px 14px; text-align:center; cursor:pointer; border:1px solid var(--line); background:var(--paper-2); transition:all .25s;}
+.food-tile:hover{border-color:var(--green-500); transform:translateY(-4px); box-shadow:var(--shadow-1);}
+.food-tile .emoji{font-size:34px; display:block; margin-bottom:8px;}
+.food-photo{border-radius:14px; object-fit:cover; display:block; margin:0 auto 8px; box-shadow:0 4px 12px -4px rgba(21,35,28,0.25); background:var(--paper-2); animation:riseIn .4s ease;}
+.nutri-label h3 .food-photo{border-radius:10px; vertical-align:middle; margin:0 8px 0 0; display:inline-block;}
+.diary-row .food-photo, .admin-table .food-photo{border-radius:8px; vertical-align:middle; margin:0 8px 0 0; display:inline-block;}
+.food-tile .name{font-weight:700; font-size:13.5px;}
+.food-tile .cat{font-size:11px; color:var(--ink-soft); font-weight:500;}
+.food-tile.selected{border-color:var(--green-500); background:var(--green-100);}
+
+.result-wrap{display:none; margin-top:32px; gap:28px; grid-template-columns:1fr 1.4fr;}
+.result-wrap.show{display:grid; animation:riseIn .5s cubic-bezier(.2,.8,.2,1);}
+@keyframes riseIn{from{opacity:0; transform:translateY(18px);} to{opacity:1; transform:translateY(0);}}
+@media (max-width:900px){.result-wrap{grid-template-columns:1fr;}}
+
+.nutri-label{border-radius:18px; border:3px solid var(--ink); padding:20px 22px; background:var(--paper);}
+html[data-theme="dark"] .nutri-label{background:#101c15;}
+.nutri-label h3{font-family:var(--cond); font-size:26px; font-weight:800; border-bottom:8px solid var(--ink); padding-bottom:8px;}
+.nutri-label .serving{font-size:12px; font-weight:600; color:var(--ink-soft); border-bottom:1px solid var(--ink); padding:6px 0;}
+.nrow{display:flex; justify-content:space-between; font-family:var(--cond); font-weight:600; font-size:15px; padding:6px 0; border-bottom:1px solid var(--line);}
+.nrow b{font-weight:800;}
+.nrow.big{font-size:19px; border-bottom:4px solid var(--ink); padding:8px 0;}
+.chips-mini{display:flex; flex-wrap:wrap; gap:6px; margin-top:12px;}
+.chips-mini span{font-size:11px; font-weight:700; padding:4px 9px; border-radius:100px; background:var(--paper-2); border:1px solid var(--line);}
+
+.verdict-card{border-radius:var(--radius-lg); padding:26px;}
+.verdict-top{display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:14px;}
+.badge{font-family:var(--cond); font-weight:800; font-size:15px; padding:8px 18px; border-radius:100px; display:inline-flex; align-items:center; gap:8px;}
+.badge.healthy{background:var(--green-100); color:var(--green-700);}
+.badge.moderate{background:var(--amber-100); color:#8a5a12;}
+.badge.junk{background:var(--coral-100); color:#a5321f;}
+html[data-theme="dark"] .badge.moderate{color:#f0c583;}
+html[data-theme="dark"] .badge.junk{color:#f3a293;}
+.score-wrap{margin-top:20px;}
+.score-num{font-family:var(--cond); font-size:44px; font-weight:800; line-height:1;}
+.score-track{height:14px; border-radius:100px; background:var(--paper-2); overflow:hidden; margin-top:10px; border:1px solid var(--line);}
+.score-fill{height:100%; width:0%; border-radius:100px; background:linear-gradient(90deg, var(--coral-500), var(--amber-500), var(--green-500)); transition:width 1.2s cubic-bezier(.2,.8,.2,1);}
+.why-box{margin-top:22px; padding-top:20px; border-top:1px solid var(--line);}
+.why-box h4{font-size:14px; text-transform:uppercase; letter-spacing:.06em; font-family:var(--cond); font-weight:700; color:var(--ink-soft); margin-bottom:8px;}
+.alt-row{display:flex; gap:12px; margin-top:18px; flex-wrap:wrap;}
+.alt-pill{display:flex; align-items:center; gap:8px; padding:8px 14px; border-radius:100px; background:var(--paper-2); border:1px solid var(--line); font-size:13px; font-weight:700; cursor:pointer;}
+.alt-pill:hover{border-color:var(--green-500);}
+
+/* ============ COMPARE ============ */
+.compare-selects{display:grid; grid-template-columns:1fr 1fr; gap:18px; margin-bottom:26px;}
+@media (max-width:640px){.compare-selects{grid-template-columns:1fr;}}
+select{width:100%; padding:14px 16px; border-radius:14px; border:1px solid var(--line); background:var(--paper-2); color:var(--ink); font-family:var(--body); font-size:14.5px; font-weight:600;}
+.compare-grid{display:grid; grid-template-columns:1fr 1fr; gap:24px;}
+@media (max-width:900px){.compare-grid{grid-template-columns:1fr;}}
+table.nutri-table{width:100%; border-collapse:collapse; font-size:14px;}
+table.nutri-table td{padding:9px 4px; border-bottom:1px solid var(--line);}
+table.nutri-table td:first-child{color:var(--ink-soft); font-weight:600;}
+table.nutri-table td:last-child{text-align:right; font-family:var(--cond); font-weight:700; font-size:15.5px;}
+
+/* ============ CALCULATORS ============ */
+.calc-tabs{display:flex; gap:10px; flex-wrap:wrap; margin-bottom:28px;}
+.calc-tab{padding:10px 18px; border-radius:100px; border:1px solid var(--line); background:transparent; font-weight:700; font-size:13.5px;}
+.calc-tab.active{background:var(--ink); color:var(--paper);}
+.calc-body{display:none;}
+.calc-body.active{display:block; animation:riseIn .4s ease;}
+.form-grid{display:grid; grid-template-columns:repeat(2,1fr); gap:16px;}
+@media (max-width:600px){.form-grid{grid-template-columns:1fr;}}
+.field label{font-size:12.5px; font-weight:700; text-transform:uppercase; letter-spacing:.04em; color:var(--ink-soft); display:block; margin-bottom:6px;}
+.field input, .field select{width:100%; padding:12px 14px; border-radius:12px; border:1px solid var(--line); background:var(--paper-2); color:var(--ink); font-size:14.5px;}
+.calc-result{margin-top:24px; padding:22px; border-radius:18px; background:var(--green-100); display:none;}
+.calc-result.show{display:block; animation:riseIn .4s ease;}
+.calc-result .big-num{font-family:var(--cond); font-size:40px; font-weight:800; color:var(--green-700);}
+html[data-theme="dark"] .calc-result .big-num{color:var(--green-300);}
+
+/* ============ GRIDS 3-col ============ */
+.grid3{display:grid; grid-template-columns:repeat(3,1fr); gap:22px;}
+@media (max-width:900px){.grid3{grid-template-columns:repeat(2,1fr);}}
+@media (max-width:600px){.grid3{grid-template-columns:1fr;}}
+.grid2{display:grid; grid-template-columns:repeat(2,1fr); gap:22px;}
+@media (max-width:700px){.grid2{grid-template-columns:1fr;}}
+
+/* ============ RECIPES / MYTHS ============ */
+.recipe-card img{width:100%; border-radius:14px; height:150px; object-fit:cover;}
+.recipe-emoji{font-size:52px; height:150px; display:flex; align-items:center; justify-content:center; background:var(--paper-2); border-radius:14px;}
+.recipe-steps{display:none; margin-top:12px; padding-top:12px; border-top:1px solid var(--line); font-size:13.5px;}
+.recipe-steps.show{display:block;}
+.accordion-item{border-bottom:1px solid var(--line); padding:16px 0;}
+.accordion-q{display:flex; justify-content:space-between; align-items:center; cursor:pointer; font-weight:700; font-size:15px;}
+.accordion-a{max-height:0; overflow:hidden; transition:max-height .35s ease; font-size:14px;}
+.accordion-a p{padding-top:10px;}
+.myth-tag{font-family:var(--cond); font-weight:800; font-size:11px; padding:3px 9px; border-radius:100px;}
+.myth-tag.myth{background:var(--coral-100); color:#a5321f;}
+.myth-tag.fact{background:var(--green-100); color:var(--green-700);}
+html[data-theme="dark"] .myth-tag.myth{color:#f3a293;}
+
+/* ============ DASHBOARD ============ */
+.dash-grid{display:grid; grid-template-columns:2fr 1fr; gap:24px;}
+@media (max-width:900px){.dash-grid{grid-template-columns:1fr;}}
+.ring-wrap{display:flex; align-items:center; gap:18px;}
+.badge-pill{display:flex; align-items:center; gap:8px; padding:10px 14px; border-radius:14px; background:var(--paper-2); font-size:13px; font-weight:700;}
+.streak-flame{font-size:20px;}
+.diary-row{display:flex; justify-content:space-between; align-items:center; padding:10px 0; border-bottom:1px solid var(--line); font-size:14px;}
+.diary-add{display:flex; gap:10px; margin-top:14px;}
+.diary-add select{flex:1;}
+
+/* ============ CHATBOT ============ */
+.chat-fab{position:fixed; bottom:24px; right:24px; z-index:200; width:60px; height:60px; border-radius:50%; background:linear-gradient(135deg,var(--green-500),var(--green-700)); border:none; box-shadow:0 12px 30px -6px rgba(47,158,88,0.6); font-size:26px; color:#fff; display:flex; align-items:center; justify-content:center; transition:transform .3s;}
+.chat-fab:hover{transform:scale(1.08) rotate(-6deg);}
+.chat-panel{position:fixed; bottom:96px; right:24px; z-index:200; width:min(360px, calc(100vw - 40px)); height:min(480px, 60vh); border-radius:22px; display:none; flex-direction:column; overflow:hidden; box-shadow:var(--shadow-2);}
+.chat-panel.open{display:flex; animation:riseIn .35s ease;}
+.chat-head{padding:16px 18px; background:linear-gradient(135deg,var(--green-500),var(--green-700)); color:#fff; display:flex; justify-content:space-between; align-items:center;}
+.chat-head b{font-family:var(--display);}
+.chat-body{flex:1; overflow-y:auto; padding:16px; display:flex; flex-direction:column; gap:10px;}
+.msg{max-width:80%; padding:10px 14px; border-radius:16px; font-size:13.5px; line-height:1.5;}
+.msg.bot{background:var(--paper-2); align-self:flex-start; border-bottom-left-radius:4px;}
+.msg.user{background:var(--green-500); color:#fff; align-self:flex-end; border-bottom-right-radius:4px;}
+.chat-input{display:flex; gap:8px; padding:12px; border-top:1px solid var(--line);}
+.chat-input input{flex:1; border:none; background:var(--paper-2); border-radius:100px; padding:10px 16px; font-size:13.5px; color:var(--ink); outline:none;}
+.chat-input button{width:40px; height:40px; border-radius:50%; border:none; background:var(--green-500); color:#fff; flex-shrink:0;}
+.typing{display:flex; gap:4px; padding:10px 14px;}
+.typing span{width:6px; height:6px; border-radius:50%; background:var(--ink-soft); animation:tp 1s infinite ease-in-out;}
+.typing span:nth-child(2){animation-delay:.15s;} .typing span:nth-child(3){animation-delay:.3s;}
+@keyframes tp{0%,60%,100%{transform:translateY(0);opacity:.4;} 30%{transform:translateY(-5px);opacity:1;}}
+
+/* ============ ADMIN ============ */
+.admin-table{width:100%; border-collapse:collapse; font-size:13.5px;}
+.admin-table th{text-align:left; padding:10px 8px; font-family:var(--cond); text-transform:uppercase; letter-spacing:.04em; font-size:11.5px; color:var(--ink-soft); border-bottom:2px solid var(--line);}
+.admin-table td{padding:10px 8px; border-bottom:1px solid var(--line);}
+.admin-actions button{border:none; background:transparent; font-size:15px; margin-right:6px;}
+.pill-status{font-size:11px; font-weight:700; padding:3px 9px; border-radius:100px; background:var(--green-100); color:var(--green-700);}
+
+/* ============ AUTH MODAL ============ */
+.modal-overlay{position:fixed; inset:0; background:rgba(10,20,14,0.5); backdrop-filter:blur(4px); z-index:300; display:none; align-items:center; justify-content:center; padding:20px;}
+.modal-overlay.open{display:flex;}
+.modal-box{width:100%; max-width:400px; border-radius:22px; padding:32px; position:relative;}
+.modal-close{position:absolute; top:16px; right:16px; background:none; border:none; font-size:20px; color:var(--ink-soft);}
+
+/* ============ FOOTER ============ */
+footer{padding:60px 0 30px; border-top:1px solid var(--line); margin-top:40px;}
+.foot-grid{display:grid; grid-template-columns:2fr 1fr 1fr 1fr; gap:32px;}
+@media (max-width:800px){.foot-grid{grid-template-columns:1fr 1fr;}}
+.foot-grid h4{font-size:13px; text-transform:uppercase; letter-spacing:.06em; margin-bottom:14px; font-family:var(--cond); font-weight:700;}
+.foot-grid a{display:block; text-decoration:none; color:var(--ink-soft); font-size:14px; margin-bottom:9px;}
+.foot-grid a:hover{color:var(--green-500);}
+.foot-bottom{display:flex; justify-content:space-between; align-items:center; margin-top:40px; padding-top:24px; border-top:1px solid var(--line); font-size:13px; color:var(--ink-soft); flex-wrap:wrap; gap:10px;}
+.social-row{display:flex; gap:10px;}
+
+/* toast */
+.toast{position:fixed; top:20px; left:50%; transform:translateX(-50%) translateY(-20px); background:var(--ink); color:var(--paper); padding:12px 22px; border-radius:100px; font-size:13.5px; font-weight:600; z-index:400; opacity:0; transition:all .35s; pointer-events:none;}
+.toast.show{opacity:1; transform:translateX(-50%) translateY(0);}
+
+.upload-row{display:flex; gap:12px; flex-wrap:wrap;}
+.upload-btn{position:relative; overflow:hidden;}
+.upload-btn input[type=file]{position:absolute; inset:0; opacity:0; cursor:pointer;}
+
+.section-divider{height:1px; background:var(--line); margin:0;}
+.gi-bar{height:8px; border-radius:4px; background:var(--paper-2); overflow:hidden; margin-top:4px;}
+.gi-fill{height:100%; border-radius:4px;}
+</style>
+</head>
+<body>
+
+<div class="toast" id="toast"></div>
+
+<!-- ============ NAV ============ -->
+<header class="nav wrap">
+  <div class="navbar glass">
+    <div class="logo"><span class="logo-mark">🥗</span> NutriWise</div>
+    <ul class="nav-links">
+      <li><a onclick="go('analyzer')">Analyzer</a></li>
+      <li><a onclick="go('compare')">Compare</a></li>
+      <li><a onclick="go('calculators')">Calculators</a></li>
+      <li><a onclick="go('database')">Database</a></li>
+      <li><a onclick="go('recipes')">Recipes</a></li>
+      <li><a onclick="go('dashboard')">Dashboard</a></li>
+    </ul>
+    <div class="nav-actions">
+      <button class="icon-btn" id="themeBtn" title="Toggle theme" onclick="toggleTheme()">🌙</button>
+      <button class="btn btn-ghost" onclick="openAuth()" style="display:none" id="loginBtnDesktop">Log in</button>
+      <button class="btn btn-primary" onclick="go('analyzer')" style="display:none" id="ctaDesktop">Analyze Food</button>
+      <button class="hamburger" onclick="toggleMobile()">☰</button>
+    </div>
+  </div>
+  <div class="mobile-menu glass wrap" id="mobileMenu">
+    <a onclick="go('analyzer')">Analyzer</a>
+    <a onclick="go('compare')">Compare</a>
+    <a onclick="go('calculators')">Calculators</a>
+    <a onclick="go('database')">Database</a>
+    <a onclick="go('recipes')">Recipes</a>
+    <a onclick="go('dashboard')">Dashboard</a>
+    <a onclick="openAuth()">Log in / Register</a>
+  </div>
+</header>
+
+<!-- ============ HERO ============ -->
+<section class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <div class="eyebrow">AI NUTRITION ANALYZER</div>
+      <h1>Know exactly what's<br><em>on your plate.</em></h1>
+      <p class="lead">Search, scan or snap a photo of any food and NutriWise instantly breaks down its nutrition, scores its health impact, and suggests better alternatives — powered by an AI analysis engine.</p>
+      <div class="hero-ctas">
+        <button class="btn btn-primary" onclick="go('analyzer')">🔍 Analyze a Food Now</button>
+        <button class="btn btn-ghost" onclick="go('database')">Explore Database →</button>
+      </div>
+      <div class="hero-tip"><span class="dot"></span> <span id="heroTip">Loading today's health tip…</span></div>
+    </div>
+    <div style="position:relative;">
+      <span class="floaty" style="top:-10px; left:10px; animation-delay:0s;">🍎</span>
+      <span class="floaty" style="top:40px; right:0; animation-delay:1.2s;">🍩</span>
+      <span class="floaty" style="bottom:10px; left:-6px; animation-delay:2.4s;">🥑</span>
+      <div class="label-card">
+        <div class="scan"></div>
+        <div class="label-title">Nutrition Facts</div>
+        <div class="label-sub"><span>Serving: 1 Grilled Chicken Breast</span><span>172 kcal</span></div>
+        <div class="label-row thick"><span>Health Score</span><b>86 / 100</b></div>
+        <div class="label-row"><span>Protein</span><b>31g</b></div>
+        <div class="label-row"><span>Carbohydrates</span><b>0g</b></div>
+        <div class="label-row"><span>Fat</span><b>3.6g</b></div>
+        <div class="label-row"><span>Sodium</span><b>75mg</b></div>
+        <div class="label-score"><span class="label-badge">🟢 Healthy Choice</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ ANALYZER ============ -->
+<section id="analyzer">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="eyebrow">STEP 01</div>
+      <h2>Analyze any food, instantly</h2>
+      <p>Search our database, upload a photo, or scan a barcode — NutriWise's AI engine identifies the food and returns a full nutritional breakdown with a health verdict.</p>
+    </div>
+    <div class="card glass analyzer-panel">
+      <div>
+        <div class="search-row">
+          <div class="search-box glass"><span>🔎</span><input id="searchInput" placeholder="Search a food e.g. 'banana', 'pizza', 'dosa'…" oninput="renderFoodGrid()"></div>
+          <div class="upload-row">
+            <button class="btn btn-ghost upload-btn">📷 Upload Photo<input type="file" accept="image/*" onchange="simulatePhoto(this)"></button>
+            <button class="btn btn-ghost" onclick="simulateBarcode()">▤ Scan Barcode</button>
+          </div>
+        </div>
+        <div class="chip-row" id="catChips"></div>
+        <div class="food-grid" id="foodGrid"></div>
+      </div>
+
+      <div class="result-wrap" id="resultWrap">
+        <div class="nutri-label" id="nutriLabel"></div>
+        <div class="verdict-card glass" id="verdictCard"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="wrap"><div class="section-divider"></div></div>
+
+<!-- ============ COMPARE ============ -->
+<section id="compare">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="eyebrow">STEP 02</div>
+      <h2>Side-by-side comparison</h2>
+      <p>Pick two foods and see exactly how their macros, health scores and glycemic impact stack up.</p>
+    </div>
+    <div class="card glass">
+      <div class="compare-selects">
+        <select id="cmpA" onchange="renderCompare()"></select>
+        <select id="cmpB" onchange="renderCompare()"></select>
+      </div>
+      <div class="compare-grid">
+        <div><canvas id="cmpChart" height="260"></canvas></div>
+        <div>
+          <table class="nutri-table" id="cmpTable"></table>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="wrap"><div class="section-divider"></div></div>
+
+<!-- ============ CALCULATORS ============ -->
+<section id="calculators">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="eyebrow">TOOLS</div>
+      <h2>Personalized diet calculators</h2>
+      <p>Get your BMI, daily calorie target, water intake and protein needs based on your body and goals.</p>
+    </div>
+    <div class="card glass">
+      <div class="calc-tabs">
+        <button class="calc-tab active" data-tab="bmi" onclick="switchCalc('bmi')">BMI Calculator</button>
+        <button class="calc-tab" data-tab="cal" onclick="switchCalc('cal')">Daily Calories</button>
+        <button class="calc-tab" data-tab="water" onclick="switchCalc('water')">Water Intake</button>
+        <button class="calc-tab" data-tab="protein" onclick="switchCalc('protein')">Protein Needs</button>
+      </div>
+
+      <!-- BMI -->
+      <div class="calc-body active" id="calc-bmi">
+        <div class="form-grid">
+          <div class="field"><label>Height (cm)</label><input type="number" id="bmiHeight" value="170"></div>
+          <div class="field"><label>Weight (kg)</label><input type="number" id="bmiWeight" value="65"></div>
+        </div>
+        <button class="btn btn-primary" style="margin-top:20px" onclick="calcBMI()">Calculate BMI</button>
+        <div class="calc-result" id="bmiResult"></div>
+      </div>
+
+      <!-- Calorie -->
+      <div class="calc-body" id="calc-cal">
+        <div class="form-grid">
+          <div class="field"><label>Age</label><input type="number" id="calAge" value="28"></div>
+          <div class="field"><label>Gender</label><select id="calGender"><option>Male</option><option>Female</option></select></div>
+          <div class="field"><label>Height (cm)</label><input type="number" id="calHeight" value="170"></div>
+          <div class="field"><label>Weight (kg)</label><input type="number" id="calWeight" value="65"></div>
+          <div class="field"><label>Activity Level</label>
+            <select id="calActivity">
+              <option value="1.2">Sedentary (little exercise)</option>
+              <option value="1.375">Light (1-3 days/week)</option>
+              <option value="1.55" selected>Moderate (3-5 days/week)</option>
+              <option value="1.725">Active (6-7 days/week)</option>
+              <option value="1.9">Very Active (athlete)</option>
+            </select>
+          </div>
+          <div class="field"><label>Goal</label>
+            <select id="calGoal">
+              <option value="loss">Weight Loss</option>
+              <option value="gain">Weight Gain</option>
+              <option value="muscle">Muscle Gain</option>
+              <option value="maintain" selected>Healthy Living</option>
+            </select>
+          </div>
+        </div>
+        <button class="btn btn-primary" style="margin-top:20px" onclick="calcCalories()">Calculate Calories</button>
+        <div class="calc-result" id="calResult"></div>
+      </div>
+
+      <!-- Water -->
+      <div class="calc-body" id="calc-water">
+        <div class="form-grid">
+          <div class="field"><label>Weight (kg)</label><input type="number" id="waterWeight" value="65"></div>
+          <div class="field"><label>Activity Level</label>
+            <select id="waterActivity"><option value="0">Sedentary</option><option value="350" selected>Moderate</option><option value="700">Very Active</option></select>
+          </div>
+        </div>
+        <button class="btn btn-primary" style="margin-top:20px" onclick="calcWater()">Calculate Water Intake</button>
+        <div class="calc-result" id="waterResult"></div>
+      </div>
+
+      <!-- Protein -->
+      <div class="calc-body" id="calc-protein">
+        <div class="form-grid">
+          <div class="field"><label>Weight (kg)</label><input type="number" id="proteinWeight" value="65"></div>
+          <div class="field"><label>Goal</label>
+            <select id="proteinGoal"><option value="0.8">Healthy Living</option><option value="1.2">Weight Loss</option><option value="1.6" selected>Muscle Gain</option><option value="2.0">Athletic Performance</option></select>
+          </div>
+        </div>
+        <button class="btn btn-primary" style="margin-top:20px" onclick="calcProtein()">Calculate Protein Needs</button>
+        <div class="calc-result" id="proteinResult"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="wrap"><div class="section-divider"></div></div>
+
+<!-- ============ DATABASE ============ -->
+<section id="database">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="eyebrow">FOOD DATABASE</div>
+      <h2>Browse by category</h2>
+      <p>A curated cross-section of our nutrition database — fruits, vegetables, fast food, beverages, dairy, grains, seafood, meat, snacks and Indian foods.</p>
+    </div>
+    <div class="chip-row" id="dbChips"></div>
+    <div class="food-grid" id="dbGrid"></div>
+  </div>
+</section>
+
+<div class="wrap"><div class="section-divider"></div></div>
+
+<!-- ============ RECIPES + MYTHS ============ -->
+<section id="recipes">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="eyebrow">EAT WELL</div>
+      <h2>Healthy recipes &amp; food myths</h2>
+      <p>Seasonal picks, simple recipes, and the truth behind common nutrition myths.</p>
+    </div>
+    <div class="grid3" id="recipeGrid"></div>
+
+    <div style="margin-top:56px;" class="card glass">
+      <h3 style="margin-bottom:18px;">Myths vs Facts</h3>
+      <div id="mythList"></div>
+    </div>
+  </div>
+</section>
+
+<div class="wrap"><div class="section-divider"></div></div>
+
+<!-- ============ DASHBOARD ============ -->
+<section id="dashboard">
+  <div class="wrap">
+    <div class="sec-head" style="display:flex; justify-content:space-between; align-items:flex-end; flex-wrap:wrap; gap:16px;">
+      <div>
+        <div class="eyebrow">YOUR PROGRESS</div>
+        <h2 style="margin-top:10px;">Health dashboard</h2>
+        <p style="margin-top:12px;">Track calories, water, protein and weight — this is a live demo dashboard with sample data.</p>
+      </div>
+      <button class="btn btn-primary" onclick="openAuth()">Log in to sync your data</button>
+    </div>
+
+    <div class="dash-grid">
+      <div class="card glass">
+        <h3 style="margin-bottom:16px;">Weekly nutrition analytics</h3>
+        <canvas id="weekChart" height="130"></canvas>
+        <div class="section-divider" style="margin:22px 0;"></div>
+        <h3 style="margin-bottom:16px;">Weight progress</h3>
+        <canvas id="weightChart" height="110"></canvas>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:20px;">
+        <div class="card glass">
+          <h4 style="margin-bottom:14px;">Today's intake</h4>
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <div><div class="score-num" id="dashCal">1,540</div><p style="font-size:12px;">of 2,200 kcal</p></div>
+            <div style="width:70px; height:70px; border-radius:50%; background:conic-gradient(var(--green-500) 70%, var(--paper-2) 0); display:flex; align-items:center; justify-content:center; font-weight:800; font-family:var(--cond); font-size:16px;">70%</div>
+          </div>
+          <div class="section-divider" style="margin:16px 0;"></div>
+          <p style="font-size:12.5px; margin-bottom:6px;">💧 Water: 6/8 glasses</p>
+          <div class="score-track" style="height:8px;"><div class="score-fill" style="width:75%; background:linear-gradient(90deg,#4FA6E8,#2F9E58);"></div></div>
+          <p style="font-size:12.5px; margin:12px 0 6px;">🥩 Protein: 82/104 g</p>
+          <div class="score-track" style="height:8px;"><div class="score-fill" style="width:79%;"></div></div>
+        </div>
+        <div class="card glass">
+          <h4 style="margin-bottom:12px;">Streaks &amp; badges</h4>
+          <div style="display:flex; flex-direction:column; gap:10px;">
+            <div class="badge-pill"><span class="streak-flame">🔥</span> 12-day healthy streak</div>
+            <div class="badge-pill">🏅 Hydration Hero</div>
+            <div class="badge-pill">🥦 Veggie Champion — 20 servings</div>
+          </div>
+        </div>
+        <div class="card glass">
+          <h4 style="margin-bottom:10px;">Today's food diary</h4>
+          <div id="diaryList"></div>
+          <div class="diary-add">
+            <select id="diaryFood"></select>
+            <button class="btn btn-ghost" onclick="addDiary()">+ Add</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="wrap"><div class="section-divider"></div></div>
+
+<!-- ============ ADMIN PREVIEW ============ -->
+<section id="admin">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="eyebrow">ADMIN PANEL · PREVIEW</div>
+      <h2>Content &amp; user management</h2>
+      <p>A preview of the admin experience for managing the food database, recipes, blog posts and users. Actions here are simulated in this demo.</p>
+    </div>
+    <div class="grid2">
+      <div class="card glass">
+        <h4 style="margin-bottom:14px;">Manage food items</h4>
+        <table class="admin-table">
+          <thead><tr><th>Food</th><th>Category</th><th>Status</th><th></th></tr></thead>
+          <tbody id="adminFoodTable"></tbody>
+        </table>
+      </div>
+      <div class="card glass">
+        <h4 style="margin-bottom:14px;">Analytics overview</h4>
+        <canvas id="adminChart" height="200"></canvas>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ FOOTER ============ -->
+<footer>
+  <div class="wrap">
+    <div class="foot-grid">
+      <div>
+        <div class="logo" style="margin-bottom:14px;"><span class="logo-mark">🥗</span> NutriWise</div>
+        <p style="max-width:280px;">AI-powered nutrition analysis, diet planning and food tracking — built to help you eat with clarity, not guesswork.</p>
+      </div>
+      <div><h4>Product</h4>
+        <a onclick="go('analyzer')">Food Analyzer</a>
+        <a onclick="go('compare')">Compare Foods</a>
+        <a onclick="go('calculators')">Calculators</a>
+        <a onclick="go('dashboard')">Dashboard</a>
+      </div>
+      <div><h4>Resources</h4>
+        <a onclick="go('database')">Food Database</a>
+        <a onclick="go('recipes')">Recipes</a>
+        <a onclick="go('recipes')">Myths vs Facts</a>
+        <a href="#">Blog</a>
+      </div>
+      <div><h4>Contact</h4>
+        <a href="mailto:hello@nutriwise.app">hello@nutriwise.app</a>
+        <div class="social-row" style="margin-top:6px;">
+          <span class="icon-btn" style="width:36px;height:36px;">𝕏</span>
+          <span class="icon-btn" style="width:36px;height:36px;">◎</span>
+          <span class="icon-btn" style="width:36px;height:36px;">in</span>
+        </div>
+      </div>
+    </div>
+    <div class="foot-bottom">
+      <span>© 2026 NutriWise. Prototype demo — nutrition data is illustrative, not medical advice.</span>
+      <span>Made with 🥑 for healthier choices</span>
+    </div>
+  </div>
+</footer>
+
+<!-- ============ CHATBOT ============ -->
+<button class="chat-fab" onclick="toggleChat()">💬</button>
+<div class="chat-panel glass" id="chatPanel">
+  <div class="chat-head"><b>NutriBot</b><button class="modal-close" style="color:#fff;" onclick="toggleChat()">✕</button></div>
+  <div class="chat-body" id="chatBody"></div>
+  <div class="chat-input">
+    <input id="chatInput" placeholder="Ask about nutrition…" onkeydown="if(event.key==='Enter')sendChat()">
+    <button onclick="sendChat()">↑</button>
+  </div>
+</div>
+
+<!-- ============ AUTH MODAL ============ -->
+<div class="modal-overlay" id="authModal">
+  <div class="modal-box glass">
+    <button class="modal-close" onclick="closeAuth()">✕</button>
+    <h3 style="margin-bottom:6px;">Welcome to NutriWise</h3>
+    <p style="margin-bottom:20px;">Sign in to sync your dashboard (demo only — no real account is created).</p>
+    <div class="field" style="margin-bottom:12px;"><label>Email</label><input type="email" placeholder="you@example.com"></div>
+    <div class="field" style="margin-bottom:18px;"><label>Password</label><input type="password" placeholder="••••••••"></div>
+    <button class="btn btn-primary" style="width:100%;" onclick="fakeLogin()">Log in</button>
+    <p style="text-align:center; margin-top:14px; font-size:13px;">No account? <a style="color:var(--green-500); font-weight:700; cursor:pointer;" onclick="fakeLogin()">Register free</a></p>
+  </div>
+</div>
+
+<script>
+/* ======================================================
+   DATA
+====================================================== */
+const FOODS = [
+{id:'apple',name:'Apple',cat:'Fruits',emoji:'🍎',cal:52,protein:0.3,carbs:14,fat:0.2,fiber:2.4,sugar:10,sodium:1,water:86,vitamins:['Vitamin C','Vitamin K'],minerals:['Potassium'],gi:36,allergens:['None'],ingredients:['Fresh apple'],cooking:['Raw'],score:92,why:"Naturally sweet with almost no sodium or fat, apples are rich in fiber that slows sugar absorption and supports digestion.",alts:['Pear','Berries']},
+{id:'banana',name:'Banana',cat:'Fruits',emoji:'🍌',cal:89,protein:1.1,carbs:23,fat:0.3,fiber:2.6,sugar:12,sodium:1,water:75,vitamins:['Vitamin B6','Vitamin C'],minerals:['Potassium','Magnesium'],gi:51,allergens:['None'],ingredients:['Fresh banana'],cooking:['Raw'],score:85,why:"A great potassium source for muscle and heart function; natural sugars come with fiber, unlike processed sweets.",alts:['Apple','Orange']},
+{id:'mango',name:'Mango',cat:'Fruits',emoji:'🥭',cal:60,protein:0.8,carbs:15,fat:0.4,fiber:1.6,sugar:14,sodium:1,water:83,vitamins:['Vitamin A','Vitamin C'],minerals:['Copper'],gi:51,allergens:['None'],ingredients:['Fresh mango'],cooking:['Raw'],score:78,why:"Packed with vitamin A and C for immunity and skin, though sugar content is higher than other fruits — enjoy in moderation.",alts:['Papaya','Apple']},
+{id:'spinach',name:'Spinach',cat:'Vegetables',emoji:'🥬',cal:23,protein:2.9,carbs:3.6,fat:0.4,fiber:2.2,sugar:0.4,sodium:79,water:91,vitamins:['Vitamin K','Vitamin A','Folate'],minerals:['Iron','Magnesium'],gi:15,allergens:['None'],ingredients:['Fresh spinach leaves'],cooking:['Raw','Steamed','Sautéed'],score:97,why:"Extremely low calorie and nutrient-dense, spinach delivers iron and folate with virtually no downside.",alts:['Kale','Broccoli']},
+{id:'broccoli',name:'Broccoli',cat:'Vegetables',emoji:'🥦',cal:34,protein:2.8,carbs:7,fat:0.4,fiber:2.6,sugar:1.7,sodium:33,water:89,vitamins:['Vitamin C','Vitamin K'],minerals:['Potassium'],gi:15,allergens:['None'],ingredients:['Fresh broccoli florets'],cooking:['Steamed','Roasted','Raw'],score:95,why:"High fiber, high vitamin C, and low in everything you'd want to limit — a nutrition powerhouse.",alts:['Cauliflower','Spinach']},
+{id:'potato',name:'Boiled Potato',cat:'Vegetables',emoji:'🥔',cal:87,protein:1.9,carbs:20,fat:0.1,fiber:1.8,sugar:0.9,sodium:6,water:77,vitamins:['Vitamin C','Vitamin B6'],minerals:['Potassium'],gi:78,allergens:['None'],ingredients:['Potato'],cooking:['Boiled'],score:64,why:"Boiled potatoes are low fat and filling, but their high glycemic index can spike blood sugar — pair with protein or fiber.",alts:['Sweet Potato','Brown Rice']},
+{id:'burger',name:'Cheeseburger',cat:'Fast Food',emoji:'🍔',cal:303,protein:15,carbs:30,fat:14,fiber:1.3,sugar:6,sodium:497,water:45,vitamins:['Vitamin B12'],minerals:['Calcium','Iron'],gi:65,allergens:['Gluten','Dairy','Sesame'],ingredients:['Beef patty','Cheese','Bun','Sauce','Pickles'],cooking:['Grilled','Fried'],score:34,why:"High in saturated fat and sodium from processed cheese and sauces; refined bun offers little fiber.",alts:['Grilled Chicken Sandwich','Lettuce-wrap Burger']},
+{id:'fries',name:'French Fries',cat:'Fast Food',emoji:'🍟',cal:312,protein:3.4,carbs:41,fat:15,fiber:3.8,sugar:0.3,sodium:210,water:38,vitamins:['Vitamin C'],minerals:['Potassium'],gi:75,allergens:['None'],ingredients:['Potato','Vegetable oil','Salt'],cooking:['Deep fried'],score:30,why:"Deep frying adds significant fat and calories, and the high glycemic index causes fast blood sugar spikes.",alts:['Baked Sweet Potato Wedges','Roasted Vegetables']},
+{id:'pizza',name:'Pizza Slice',cat:'Fast Food',emoji:'🍕',cal:266,protein:11,carbs:33,fat:10,fiber:2.3,sugar:3.8,sodium:598,water:42,vitamins:['Vitamin A'],minerals:['Calcium'],gi:60,allergens:['Gluten','Dairy'],ingredients:['Dough','Cheese','Tomato sauce','Toppings'],cooking:['Baked'],score:38,why:"Refined-flour crust and processed cheese push sodium and fat high; portion control matters a lot here.",alts:['Cauliflower-crust Pizza','Whole-wheat Veggie Pizza']},
+{id:'cola',name:'Cola',cat:'Beverages',emoji:'🥤',cal:140,protein:0,carbs:39,fat:0,fiber:0,sugar:39,sodium:45,water:90,vitamins:[],minerals:[],gi:63,allergens:['None'],ingredients:['Carbonated water','Sugar','Caramel color','Phosphoric acid'],cooking:['N/A'],score:12,why:"Pure added sugar with zero fiber or micronutrients to offset the glycemic spike — a textbook empty-calorie drink.",alts:['Sparkling Water with Lime','Green Tea']},
+{id:'oj',name:'Orange Juice',cat:'Beverages',emoji:'🧃',cal:112,protein:1.7,carbs:26,fat:0.5,fiber:0.5,sugar:21,sodium:2,water:88,vitamins:['Vitamin C','Folate'],minerals:['Potassium'],gi:50,allergens:['None'],ingredients:['Orange juice'],cooking:['N/A'],score:55,why:"Good vitamin C, but juicing strips most fiber, so the natural sugars hit your bloodstream fast — whole oranges are better.",alts:['Whole Orange','Infused Water']},
+{id:'greentea',name:'Green Tea',cat:'Beverages',emoji:'🍵',cal:2,protein:0.2,carbs:0,fat:0,fiber:0,sugar:0,sodium:1,water:99,vitamins:['Vitamin B2'],minerals:['Manganese'],gi:0,allergens:['None'],ingredients:['Green tea leaves','Water'],cooking:['Steeped'],score:98,why:"Virtually calorie-free with antioxidant catechins and no sugar — one of the best everyday beverages.",alts:['Herbal Tea','Black Coffee']},
+{id:'yogurt',name:'Greek Yogurt',cat:'Dairy',emoji:'🥣',cal:97,protein:9,carbs:3.6,fat:5,fiber:0,sugar:3.6,sodium:35,water:81,vitamins:['Vitamin B12'],minerals:['Calcium'],gi:11,allergens:['Dairy'],ingredients:['Milk','Live cultures'],cooking:['Fermented'],score:83,why:"High protein and probiotics for gut health, with naturally lower sugar than flavored yogurts — choose plain versions.",alts:['Skyr','Cottage Cheese']},
+{id:'milk',name:'Whole Milk',cat:'Dairy',emoji:'🥛',cal:61,protein:3.2,carbs:4.8,fat:3.3,fiber:0,sugar:5,sodium:44,water:88,vitamins:['Vitamin D','Vitamin B12'],minerals:['Calcium'],gi:31,allergens:['Dairy'],ingredients:['Cow milk'],cooking:['Pasteurized'],score:70,why:"A solid calcium and protein source; the saturated fat content is moderate, so it fits best as part of a balanced diet.",alts:['Low-fat Milk','Unsweetened Almond Milk']},
+{id:'cheese',name:'Cheddar Cheese',cat:'Dairy',emoji:'🧀',cal:403,protein:25,carbs:1.3,fat:33,fiber:0,sugar:0.5,sodium:621,water:37,vitamins:['Vitamin A','Vitamin B12'],minerals:['Calcium'],gi:0,allergens:['Dairy'],ingredients:['Milk','Salt','Rennet'],cooking:['Aged'],score:46,why:"Great calcium and protein density, but high saturated fat and sodium mean portions should stay small.",alts:['Part-skim Mozzarella','Cottage Cheese']},
+{id:'brownrice',name:'Brown Rice',cat:'Grains',emoji:'🍚',cal:112,protein:2.6,carbs:24,fat:0.9,fiber:1.8,sugar:0.4,sodium:5,water:70,vitamins:['Vitamin B6'],minerals:['Magnesium','Selenium'],gi:68,allergens:['None'],ingredients:['Brown rice'],cooking:['Boiled','Steamed'],score:74,why:"A whole grain with more fiber and minerals than white rice, giving longer-lasting energy.",alts:['Quinoa','Millet']},
+{id:'whitebread',name:'White Bread',cat:'Grains',emoji:'🍞',cal:265,protein:9,carbs:49,fat:3.2,fiber:2.7,sugar:5,sodium:491,water:36,vitamins:['Vitamin B1'],minerals:['Iron'],gi:75,allergens:['Gluten'],ingredients:['Refined wheat flour','Yeast','Sugar','Salt'],cooking:['Baked'],score:42,why:"Refined flour is stripped of fiber, causing quick blood sugar spikes; sodium is also fairly high per serving.",alts:['Whole Wheat Bread','Sourdough']},
+{id:'oats',name:'Oats',cat:'Grains',emoji:'🥣',cal:389,protein:16.9,carbs:66,fat:6.9,fiber:10.6,sugar:1,sodium:2,water:8,vitamins:['Vitamin B1'],minerals:['Manganese','Iron'],gi:55,allergens:['Gluten (cross-contact)'],ingredients:['Whole oats'],cooking:['Boiled','Baked'],score:90,why:"Exceptional fiber content (beta-glucan) supports heart health and steady energy release all morning.",alts:['Muesli','Quinoa Porridge']},
+{id:'salmon',name:'Grilled Salmon',cat:'Seafood',emoji:'🐟',cal:208,protein:20,carbs:0,fat:13,fiber:0,sugar:0,sodium:59,water:64,vitamins:['Vitamin D','Vitamin B12'],minerals:['Selenium','Potassium'],gi:0,allergens:['Fish'],ingredients:['Salmon fillet','Olive oil','Herbs'],cooking:['Grilled'],score:88,why:"Rich in omega-3 fatty acids that support heart and brain health, with high-quality complete protein.",alts:['Grilled Mackerel','Baked Trout']},
+{id:'friedshrimp',name:'Fried Shrimp',cat:'Seafood',emoji:'🍤',cal:242,protein:14,carbs:19,fat:12,fiber:0.8,sugar:0.5,sodium:450,water:50,vitamins:['Vitamin B12'],minerals:['Iodine'],gi:60,allergens:['Shellfish','Gluten'],ingredients:['Shrimp','Batter','Oil'],cooking:['Deep fried'],score:40,why:"The breading and frying oil add significant fat and sodium that plain shrimp wouldn't have.",alts:['Grilled Shrimp Skewers','Steamed Shrimp']},
+{id:'chicken',name:'Grilled Chicken Breast',cat:'Meat',emoji:'🍗',cal:172,protein:31,carbs:0,fat:3.6,fiber:0,sugar:0,sodium:75,water:65,vitamins:['Vitamin B6','Niacin'],minerals:['Phosphorus'],gi:0,allergens:['None'],ingredients:['Chicken breast','Herbs','Olive oil'],cooking:['Grilled'],score:93,why:"Lean, high-protein and low in saturated fat — a cornerstone of most healthy eating plans.",alts:['Grilled Turkey','Baked Fish']},
+{id:'bacon',name:'Bacon',cat:'Meat',emoji:'🥓',cal:541,protein:37,carbs:1.4,fat:42,fiber:0,sugar:0,sodium:1717,water:13,vitamins:['Vitamin B12'],minerals:['Selenium'],gi:0,allergens:['None'],ingredients:['Pork belly','Salt','Nitrates'],cooking:['Fried','Cured'],score:18,why:"Extremely high in sodium and saturated fat, plus cured/processed meats are linked to health risks with frequent intake.",alts:['Turkey Bacon (in moderation)','Grilled Chicken']},
+{id:'chips',name:'Potato Chips',cat:'Snacks',emoji:'🍟',cal:536,protein:7,carbs:53,fat:34,fiber:4.4,sugar:0.2,sodium:525,water:2,vitamins:['Vitamin C'],minerals:['Potassium'],gi:56,allergens:['None'],ingredients:['Potatoes','Vegetable oil','Salt'],cooking:['Fried'],score:22,why:"Ultra-processed, deep-fried and heavily salted — easy to overeat with little nutritional payoff.",alts:['Roasted Chickpeas','Air-popped Popcorn']},
+{id:'almonds',name:'Almonds',cat:'Snacks',emoji:'🌰',cal:579,protein:21,carbs:22,fat:50,fiber:12.5,sugar:4.4,sodium:1,water:4,vitamins:['Vitamin E'],minerals:['Magnesium','Calcium'],gi:0,allergens:['Tree nuts'],ingredients:['Raw almonds'],cooking:['Raw','Roasted'],score:87,why:"High in healthy unsaturated fats, fiber and vitamin E — calorie-dense, so a small handful goes a long way.",alts:['Walnuts','Pumpkin Seeds']},
+{id:'dosa',name:'Masala Dosa',cat:'Indian Foods',emoji:'🥞',cal:168,protein:3.9,carbs:29,fat:3.7,fiber:1.6,sugar:1.2,sodium:280,water:52,vitamins:['Vitamin B1'],minerals:['Iron'],gi:66,allergens:['None'],ingredients:['Fermented rice-lentil batter','Potato filling','Oil'],cooking:['Griddled'],score:68,why:"Fermentation improves nutrient absorption and the lentil batter adds protein, though the potato filling and oil add carbs and sodium.",alts:['Plain Dosa','Ragi Dosa']},
+{id:'butterchicken',name:'Butter Chicken',cat:'Indian Foods',emoji:'🍛',cal:438,protein:22,carbs:9,fat:35,fiber:1.4,sugar:5,sodium:702,water:60,vitamins:['Vitamin A'],minerals:['Iron'],gi:40,allergens:['Dairy'],ingredients:['Chicken','Butter','Cream','Tomato','Spices'],cooking:['Simmered'],score:36,why:"Rich cream and butter push saturated fat and sodium high despite good protein from the chicken.",alts:['Tandoori Chicken','Chicken Tikka (no cream)']},
+{id:'chana',name:'Chana Chaat',cat:'Indian Foods',emoji:'🥗',cal:164,protein:8.9,carbs:27,fat:2.6,fiber:8,sugar:4,sodium:210,water:70,vitamins:['Vitamin C','Folate'],minerals:['Iron','Magnesium'],gi:28,allergens:['None'],ingredients:['Boiled chickpeas','Onion','Tomato','Lemon','Spices'],cooking:['Boiled','Raw mix'],score:89,why:"High plant protein and fiber from chickpeas with a low glycemic index — a filling, balanced snack.",alts:['Sprouts Salad','Moong Dal Chaat']},
+{id:'samosa',name:'Samosa',cat:'Indian Foods',emoji:'🥟',cal:308,protein:5,carbs:32,fat:18,fiber:2.8,sugar:1.5,sodium:420,water:40,vitamins:['Vitamin C'],minerals:['Potassium'],gi:58,allergens:['Gluten'],ingredients:['Refined flour','Potato filling','Oil'],cooking:['Deep fried'],score:32,why:"Deep-fried refined pastry adds a lot of fat for the calories it provides, with modest protein.",alts:['Baked Samosa','Vegetable Cutlet (baked)']},
+];
+const CATEGORIES = ['All','Fruits','Vegetables','Fast Food','Beverages','Dairy','Grains','Seafood','Meat','Snacks','Indian Foods'];
+
+/* Wikipedia article title used to fetch a real photo for each food (falls back to emoji if unavailable) */
+const WIKI_TITLES = {
+  apple:'Apple', banana:'Banana', mango:'Mango', spinach:'Spinach', broccoli:'Broccoli', potato:'Potato',
+  burger:'Cheeseburger', fries:'French fries', pizza:'Pizza', cola:'Cola', oj:'Orange juice', greentea:'Green tea',
+  yogurt:'Greek yogurt', milk:'Glass of milk', cheese:'Cheddar cheese', brownrice:'Brown rice', whitebread:'White bread', oats:'Oatmeal',
+  salmon:'Salmon', friedshrimp:'Shrimp', chicken:'Chicken as food', bacon:'Bacon',
+  chips:'Potato chip', almonds:'Almond', dosa:'Dosa', butterchicken:'Butter chicken', chana:'Chaat', samosa:'Samosa'
+};
+const imgCache = {};
+
+const TIPS = [
+ "Swap sugary soda for sparkling water with fresh lime — you'll cut ~140 kcal per glass.",
+ "Add a handful of spinach to your morning eggs for an easy iron and folate boost.",
+ "Chewing slowly can help you recognize fullness cues 15-20 minutes sooner.",
+ "Greek yogurt has roughly 2x the protein of regular yogurt for similar calories.",
+ "Fiber-rich foods like oats and lentils help keep blood sugar spikes in check.",
+ "Frying doubles the calorie density of most vegetables compared to roasting.",
+];
+
+const RECIPES = [
+ {name:'Grilled Salmon Bowl', emoji:'🥗', time:'25 min', tags:['High Protein','Omega-3'], steps:'Season salmon with olive oil, lemon and herbs. Grill 4-5 min per side. Serve over brown rice with steamed broccoli and avocado.'},
+ {name:'Chickpea Chana Chaat', emoji:'🥙', time:'15 min', tags:['Vegan','High Fiber'], steps:'Toss boiled chickpeas with chopped onion, tomato, cucumber, lemon juice, chaat masala and fresh coriander.'},
+ {name:'Overnight Oats', emoji:'🥣', time:'5 min + chill', tags:['High Fiber','Meal Prep'], steps:'Mix oats, milk of choice, chia seeds and a touch of honey. Refrigerate overnight, top with fruit before eating.'},
+];
+
+const MYTHS = [
+ {q:'Eating fat makes you fat.', a:'Weight gain comes from a sustained calorie surplus, not fat itself. Unsaturated fats (avocado, nuts, olive oil) are essential and support hormone and brain health.', v:'myth'},
+ {q:'Skipping meals helps you lose weight faster.', a:'Skipping meals often leads to overeating later and can slow metabolism over time. Consistent, balanced meals support steadier energy and appetite control.', v:'myth'},
+ {q:'Brown foods (bread, rice) are always healthier than white.', a:'Generally true — whole grains retain more fiber and micronutrients than their refined counterparts, which supports steadier blood sugar.', v:'fact'},
+ {q:'You need to eat immediately after a workout or you lose all the gains.', a:'The "anabolic window" is much wider than once believed — eating protein within a few hours of training is enough for most people.', v:'myth'},
+];
+
+let currentCategory='All';
+let selectedFood=null;
+let diary=[];
+let chatHistory=[];
+
+/* ======================================================
+   THEME / NAV
+====================================================== */
+function toggleTheme(){
+  const html=document.documentElement;
+  const isDark = html.getAttribute('data-theme')==='dark';
+  html.setAttribute('data-theme', isDark? 'light':'dark');
+  document.getElementById('themeBtn').textContent = isDark? '🌙':'☀️';
+}
+function toggleMobile(){
+  const m=document.getElementById('mobileMenu');
+  m.style.display = m.style.display==='flex' ? 'none':'flex';
+}
+function go(id){
+  document.getElementById(id).scrollIntoView({behavior:'smooth', block:'start'});
+  document.getElementById('mobileMenu').style.display='none';
+}
+function showToast(msg){
+  const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 2600);
+}
+
+/* ======================================================
+   REAL FOOD PHOTOS (Wikipedia REST API, CORS-friendly, no key needed)
+   Falls back silently to the emoji icon if a title has no image or the request fails.
+====================================================== */
+function foodVisual(f, size){
+  size = size || 44;
+  const cached = imgCache[f.id];
+  if(cached && cached !== 'FAILED'){
+    return `<img src="${cached}" alt="${f.name}" class="food-photo" style="width:${size}px;height:${size}px;" onerror="this.outerHTML='<span class=\\'emoji\\' style=\\'font-size:${Math.round(size*0.72)}px\\'>${f.emoji}</span>'">`;
+  }
+  return `<span class="emoji" style="font-size:${Math.round(size*0.72)}px">${f.emoji}</span>`;
+}
+async function loadFoodImage(f){
+  const title = WIKI_TITLES[f.id];
+  if(!title || imgCache[f.id]) return;
+  try{
+    const res = await fetch('https://en.wikipedia.org/api/rest_v1/page/summary/'+encodeURIComponent(title));
+    if(!res.ok) throw new Error('no summary');
+    const data = await res.json();
+    const src = (data.thumbnail && data.thumbnail.source) || (data.originalimage && data.originalimage.source);
+    imgCache[f.id] = src || 'FAILED';
+  }catch(e){
+    imgCache[f.id] = 'FAILED';
+  }
+}
+async function loadAllFoodImages(){
+  await Promise.all(FOODS.map(loadFoodImage));
+  refreshAllFoodViews();
+}
+function refreshAllFoodViews(){
+  renderFoodGrid();
+  renderDB();
+  if(typeof renderDiary==='function') renderDiary();
+  if(typeof renderAdmin==='function') renderAdmin();
+  if(selectedFood) renderResult();
+}
+loadAllFoodImages();
+
+/* ======================================================
+   HERO TIP
+====================================================== */
+document.getElementById('heroTip').textContent = TIPS[Math.floor(Math.random()*TIPS.length)];
+
+/* ======================================================
+   CATEGORY CHIPS (shared renderer)
+====================================================== */
+function buildChips(containerId, onClick){
+  const el=document.getElementById(containerId);
+  el.innerHTML = CATEGORIES.map(c=>`<button class="chip ${c==='All'?'active':''}" data-c="${c}">${c}</button>`).join('');
+  el.querySelectorAll('.chip').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      el.querySelectorAll('.chip').forEach(b=>b.classList.remove('active'));
+      btn.classList.add('active');
+      onClick(btn.dataset.c);
+    });
+  });
+}
+
+/* ======================================================
+   ANALYZER
+====================================================== */
+buildChips('catChips', (c)=>{ currentCategory=c; renderFoodGrid(); });
+
+function renderFoodGrid(){
+  const q=document.getElementById('searchInput').value.toLowerCase();
+  const grid=document.getElementById('foodGrid');
+  const list=FOODS.filter(f=> (currentCategory==='All'||f.cat===currentCategory) && f.name.toLowerCase().includes(q));
+  grid.innerHTML = list.map(f=>`
+    <div class="food-tile ${selectedFood&&selectedFood.id===f.id?'selected':''}" onclick="selectFood('${f.id}')">
+      ${foodVisual(f,52)}
+      <div class="name">${f.name}</div>
+      <div class="cat">${f.cat}</div>
+    </div>`).join('') || `<p style="grid-column:1/-1;">No foods matched — try another search term.</p>`;
+}
+renderFoodGrid();
+
+function giColor(gi){ return gi>=70? 'var(--coral-500)' : gi>=40? 'var(--amber-500)':'var(--green-500)'; }
+
+function selectFood(id){
+  selectedFood = FOODS.find(f=>f.id===id);
+  renderFoodGrid();
+  renderResult();
+  document.getElementById('resultWrap').scrollIntoView({behavior:'smooth', block:'center'});
+}
+
+function classify(score){
+  if(score>=70) return {label:'Healthy', cls:'healthy', icon:'🟢'};
+  if(score>=40) return {label:'Moderate', cls:'moderate', icon:'🟡'};
+  return {label:'Junk Food', cls:'junk', icon:'🔴'};
+}
+
+function renderResult(){
+  const f=selectedFood;
+  const wrap=document.getElementById('resultWrap');
+  wrap.classList.add('show');
+  const c=classify(f.score);
+
+  document.getElementById('nutriLabel').innerHTML = `
+    <h3>${foodVisual(f,34)} ${f.name}</h3>
+    <div class="serving">Category: ${f.cat} · Per 100g serving</div>
+    <div class="nrow big"><span>Calories</span><b>${f.cal} kcal</b></div>
+    <div class="nrow"><span>Protein</span><b>${f.protein} g</b></div>
+    <div class="nrow"><span>Carbohydrates</span><b>${f.carbs} g</b></div>
+    <div class="nrow"><span>Total Fat</span><b>${f.fat} g</b></div>
+    <div class="nrow"><span>Fiber</span><b>${f.fiber} g</b></div>
+    <div class="nrow"><span>Sugar</span><b>${f.sugar} g</b></div>
+    <div class="nrow"><span>Sodium</span><b>${f.sodium} mg</b></div>
+    <div class="nrow"><span>Water Content</span><b>${f.water}%</b></div>
+    <div style="margin-top:10px; font-size:12px; font-weight:600; color:var(--ink-soft);">Glycemic Index: ${f.gi}</div>
+    <div class="gi-bar"><div class="gi-fill" style="width:${f.gi}%; background:${giColor(f.gi)};"></div></div>
+    <div class="chips-mini">
+      ${f.vitamins.map(v=>`<span>🧬 ${v}</span>`).join('')}
+      ${f.minerals.map(v=>`<span>⚗️ ${v}</span>`).join('')}
+      ${f.allergens.filter(a=>a!=='None').map(v=>`<span>⚠️ ${v}</span>`).join('')}
+    </div>
+    <div style="margin-top:14px; font-size:12px; color:var(--ink-soft);"><b>Ingredients:</b> ${f.ingredients.join(', ')}<br><b>Cooking method:</b> ${f.cooking.join(', ')}</div>
+  `;
+
+  document.getElementById('verdictCard').innerHTML = `
+    <div class="verdict-top">
+      <div><div class="eyebrow" style="margin-bottom:6px;">AI VERDICT</div><h3>${f.name}</h3></div>
+      <span class="badge ${c.cls}">${c.icon} ${c.label}</span>
+    </div>
+    <div class="score-wrap">
+      <div style="display:flex; align-items:baseline; gap:8px;"><span class="score-num" id="scoreNum">0</span><span style="font-size:14px; color:var(--ink-soft); font-weight:600;">/ 100 Health Score</span></div>
+      <div class="score-track"><div class="score-fill" id="scoreFill"></div></div>
+    </div>
+    <div class="why-box">
+      <h4>Why this score?</h4>
+      <p>${f.why}</p>
+    </div>
+    <div class="why-box" style="border-top:none; padding-top:0; margin-top:16px;">
+      <h4>Healthier alternatives</h4>
+      <div class="alt-row">${f.alts.map(a=>`<div class="alt-pill" onclick="searchAlt('${a}')">🌿 ${a}</div>`).join('')}</div>
+    </div>
+  `;
+  // animate
+  requestAnimationFrame(()=>{
+    document.getElementById('scoreFill').style.width = f.score+'%';
+    animateNumber('scoreNum', f.score);
+  });
+}
+function animateNumber(id, target){
+  const el=document.getElementById(id); let cur=0;
+  const step=Math.max(1, Math.round(target/30));
+  const t=setInterval(()=>{ cur+=step; if(cur>=target){cur=target; clearInterval(t);} el.textContent=cur; }, 20);
+}
+function searchAlt(name){
+  document.getElementById('searchInput').value=name;
+  currentCategory='All';
+  document.querySelectorAll('#catChips .chip').forEach(b=>b.classList.toggle('active', b.dataset.c==='All'));
+  renderFoodGrid();
+  go('analyzer');
+}
+function simulatePhoto(input){
+  if(!input.files || !input.files[0]) return;
+  const pick = FOODS[Math.floor(Math.random()*FOODS.length)];
+  showToast(`📷 AI identified this as: ${pick.name}`);
+  selectFood(pick.id);
+}
+function simulateBarcode(){
+  const pick = FOODS[Math.floor(Math.random()*FOODS.length)];
+  showToast(`▤ Barcode matched: ${pick.name}`);
+  selectFood(pick.id);
+}
+
+/* ======================================================
+   COMPARE
+====================================================== */
+function fillSelect(sel, defaultIdx){
+  sel.innerHTML = FOODS.map(f=>`<option value="${f.id}">${f.emoji} ${f.name}</option>`).join('');
+  sel.selectedIndex=defaultIdx;
+}
+const cmpA=document.getElementById('cmpA'), cmpB=document.getElementById('cmpB');
+fillSelect(cmpA, 6); fillSelect(cmpB, 9);
+let cmpChart;
+function renderCompare(){
+  const a=FOODS.find(f=>f.id===cmpA.value), b=FOODS.find(f=>f.id===cmpB.value);
+  const rows=[['Calories',a.cal+' kcal',b.cal+' kcal'],['Protein',a.protein+'g',b.protein+'g'],['Carbs',a.carbs+'g',b.carbs+'g'],['Fat',a.fat+'g',b.fat+'g'],['Fiber',a.fiber+'g',b.fiber+'g'],['Sugar',a.sugar+'g',b.sugar+'g'],['Sodium',a.sodium+'mg',b.sodium+'mg'],['Health Score',a.score,b.score]];
+  document.getElementById('cmpTable').innerHTML = `<tr><td></td><td>${a.emoji} ${a.name}</td><td>${b.emoji} ${b.name}</td></tr>` +
+    rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('');
+  const ctx=document.getElementById('cmpChart');
+  const dataset=[
+    {label:a.name, data:[a.cal/3,a.protein,a.carbs,a.fat,a.fiber,a.sugar], backgroundColor:'#2F9E58'},
+    {label:b.name, data:[b.cal/3,b.protein,b.carbs,b.fat,b.fiber,b.sugar], backgroundColor:'#E8543F'},
+  ];
+  if(cmpChart) cmpChart.destroy();
+  cmpChart = new Chart(ctx, {type:'bar', data:{labels:['Calories (÷3)','Protein','Carbs','Fat','Fiber','Sugar'], datasets:dataset},
+    options:{responsive:true, plugins:{legend:{position:'bottom'}}, scales:{y:{beginAtZero:true}}}});
+}
+renderCompare();
+
+/* ======================================================
+   CALCULATORS
+====================================================== */
+function switchCalc(tab){
+  document.querySelectorAll('.calc-tab').forEach(t=>t.classList.toggle('active', t.dataset.tab===tab));
+  document.querySelectorAll('.calc-body').forEach(b=>b.classList.toggle('active', b.id==='calc-'+tab));
+}
+function calcBMI(){
+  const h=+document.getElementById('bmiHeight').value/100, w=+document.getElementById('bmiWeight').value;
+  const bmi=(w/(h*h)).toFixed(1);
+  let cat='Normal', color='var(--green-700)';
+  if(bmi<18.5){cat='Underweight'; color='var(--amber-500)';}
+  else if(bmi>=25 && bmi<30){cat='Overweight'; color='var(--amber-500)';}
+  else if(bmi>=30){cat='Obese'; color='var(--coral-500)';}
+  const r=document.getElementById('bmiResult');
+  r.classList.add('show');
+  r.innerHTML = `<div class="big-num" style="color:${color}">${bmi}</div><p style="margin-top:4px;">Category: <b>${cat}</b> — a healthy BMI range is generally 18.5–24.9.</p>`;
+}
+function calcCalories(){
+  const age=+document.getElementById('calAge').value, gender=document.getElementById('calGender').value;
+  const h=+document.getElementById('calHeight').value, w=+document.getElementById('calWeight').value;
+  const act=+document.getElementById('calActivity').value, goal=document.getElementById('calGoal').value;
+  let bmr = gender==='Male' ? 10*w+6.25*h-5*age+5 : 10*w+6.25*h-5*age-161;
+  let tdee = bmr*act;
+  if(goal==='loss') tdee -= 500;
+  if(goal==='gain') tdee += 400;
+  if(goal==='muscle') tdee += 250;
+  const r=document.getElementById('calResult');
+  r.classList.add('show');
+  r.innerHTML = `<div class="big-num">${Math.round(tdee)} kcal/day</div><p style="margin-top:4px;">Maintenance (TDEE) is ~${Math.round(bmr*act)} kcal — adjusted for your goal above.</p>`;
+}
+function calcWater(){
+  const w=+document.getElementById('waterWeight').value, extra=+document.getElementById('waterActivity').value;
+  const ml = Math.round(w*35 + extra);
+  const r=document.getElementById('waterResult');
+  r.classList.add('show');
+  r.innerHTML = `<div class="big-num">${(ml/1000).toFixed(1)} L / day</div><p style="margin-top:4px;">≈ ${Math.round(ml/250)} glasses (250ml each) — increase further in hot weather.</p>`;
+}
+function calcProtein(){
+  const w=+document.getElementById('proteinWeight').value, g=+document.getElementById('proteinGoal').value;
+  const p = Math.round(w*g);
+  const r=document.getElementById('proteinResult');
+  r.classList.add('show');
+  r.innerHTML = `<div class="big-num">${p} g / day</div><p style="margin-top:4px;">Spread across 3-4 meals (~${Math.round(p/4)}g each) for best absorption.</p>`;
+}
+
+/* ======================================================
+   DATABASE
+====================================================== */
+buildChips('dbChips', (c)=>{ dbCat=c; renderDB(); });
+let dbCat='All';
+function renderDB(){
+  const grid=document.getElementById('dbGrid');
+  const list=FOODS.filter(f=> dbCat==='All'||f.cat===dbCat);
+  grid.innerHTML = list.map(f=>`
+    <div class="food-tile" onclick="selectFood('${f.id}'); go('analyzer');">
+      ${foodVisual(f,52)}
+      <div class="name">${f.name}</div>
+      <div class="cat">${classify(f.score).icon} ${f.cat}</div>
+    </div>`).join('');
+}
+renderDB();
+
+/* ======================================================
+   RECIPES + MYTHS
+====================================================== */
+document.getElementById('recipeGrid').innerHTML = RECIPES.map((r,i)=>`
+  <div class="card glass recipe-card">
+    <div class="recipe-emoji">${r.emoji}</div>
+    <h4 style="margin-top:14px;">${r.name}</h4>
+    <p style="font-size:12.5px; margin-top:4px;">⏱ ${r.time} · ${r.tags.join(' · ')}</p>
+    <button class="btn btn-ghost" style="margin-top:12px; padding:8px 16px; font-size:13px;" onclick="toggleRecipe(${i})">View recipe</button>
+    <div class="recipe-steps" id="recipe-${i}"><p>${r.steps}</p></div>
+  </div>`).join('');
+function toggleRecipe(i){ document.getElementById('recipe-'+i).classList.toggle('show'); }
+
+document.getElementById('mythList').innerHTML = MYTHS.map((m,i)=>`
+  <div class="accordion-item">
+    <div class="accordion-q" onclick="toggleMyth(${i})">
+      <span><span class="myth-tag ${m.v}">${m.v==='myth'?'MYTH':'FACT'}</span>&nbsp; ${m.q}</span>
+      <span id="myth-arrow-${i}">＋</span>
+    </div>
+    <div class="accordion-a" id="myth-${i}"><p>${m.a}</p></div>
+  </div>`).join('');
+function toggleMyth(i){
+  const el=document.getElementById('myth-'+i); const arrow=document.getElementById('myth-arrow-'+i);
+  const isOpen = el.style.maxHeight && el.style.maxHeight!=='0px';
+  document.querySelectorAll('.accordion-a').forEach(a=>a.style.maxHeight='0px');
+  document.querySelectorAll('[id^="myth-arrow-"]').forEach(a=>a.textContent='＋');
+  if(!isOpen){ el.style.maxHeight = el.scrollHeight+'px'; arrow.textContent='－'; }
+}
+
+/* ======================================================
+   DASHBOARD
+====================================================== */
+new Chart(document.getElementById('weekChart'), {type:'bar', data:{labels:['Mon','Tue','Wed','Thu','Fri','Sat','Sun'], datasets:[
+  {label:'Calories (÷10)', data:[210,198,225,190,205,240,180], backgroundColor:'#2F9E58'},
+  {label:'Protein (g)', data:[95,88,102,90,97,110,85], backgroundColor:'#C9E265'}
+]}, options:{plugins:{legend:{position:'bottom'}}, responsive:true}});
+
+new Chart(document.getElementById('weightChart'), {type:'line', data:{labels:['W1','W2','W3','W4','W5','W6'], datasets:[
+  {label:'Weight (kg)', data:[68,67.5,67.2,66.6,66.1,65.4], borderColor:'#2F9E58', backgroundColor:'rgba(47,158,88,0.15)', fill:true, tension:.4}
+]}, options:{plugins:{legend:{display:false}}, responsive:true}});
+
+const diaryFoodSel=document.getElementById('diaryFood');
+fillSelect(diaryFoodSel, 0);
+diary = [FOODS[15], FOODS[3], FOODS[9]];
+function renderDiary(){
+  document.getElementById('diaryList').innerHTML = diary.map((f,i)=>`
+    <div class="diary-row"><span>${foodVisual(f,26)} ${f.name}</span><span>${f.cal} kcal <button style="border:none;background:none;color:var(--coral-500);margin-left:6px;cursor:pointer;" onclick="removeDiary(${i})">✕</button></span></div>
+  `).join('') || '<p style="font-size:13px;">No items logged yet today.</p>';
+}
+function addDiary(){
+  const f=FOODS.find(x=>x.id===diaryFoodSel.value);
+  diary.push(f); renderDiary(); showToast(`Added ${f.name} to today's diary`);
+}
+function removeDiary(i){ diary.splice(i,1); renderDiary(); }
+renderDiary();
+
+/* ======================================================
+   ADMIN PREVIEW
+====================================================== */
+function renderAdmin(){
+  document.getElementById('adminFoodTable').innerHTML = FOODS.slice(0,8).map(f=>`
+    <tr><td>${foodVisual(f,26)} ${f.name}</td><td>${f.cat}</td><td><span class="pill-status">Published</span></td>
+    <td class="admin-actions"><button title="Edit" onclick="showToast('Edit dialog (demo)')">✏️</button><button title="Delete" onclick="adminDelete('${f.id}')">🗑️</button></td></tr>
+  `).join('');
+}
+function adminDelete(id){ showToast('Food item removed (demo only, not persisted)'); }
+renderAdmin();
+new Chart(document.getElementById('adminChart'), {type:'doughnut', data:{labels:CATEGORIES.slice(1), datasets:[{data:CATEGORIES.slice(1).map(c=>FOODS.filter(f=>f.cat===c).length), backgroundColor:['#2F9E58','#8FDDA6','#E8543F','#4FA6E8','#F0C583','#C9E265','#1F6B3E','#EF9E2E','#A5321F','#9FB3A6']}]}, options:{plugins:{legend:{position:'right', labels:{boxWidth:10, font:{size:10}}}}}});
+
+/* ======================================================
+   CHATBOT
+====================================================== */
+function toggleChat(){
+  const p=document.getElementById('chatPanel');
+  p.classList.toggle('open');
+  if(p.classList.contains('open') && chatHistory.length===0){
+    addMsg('bot', "Hi! I'm NutriBot 🥗 Ask me about calories, BMI, protein, healthy swaps, or which foods to avoid.");
+  }
+}
+function addMsg(role, text){
+  chatHistory.push({role,text});
+  const body=document.getElementById('chatBody');
+  const div=document.createElement('div');
+  div.className='msg '+role;
+  div.textContent=text;
+  body.appendChild(div);
+  body.scrollTop=body.scrollHeight;
+}
+function botReply(q){
+  q=q.toLowerCase();
+  if(q.includes('bmi')) return "Your BMI = weight(kg) ÷ height(m)². A healthy range is usually 18.5–24.9. Try the BMI Calculator tool above for your exact number!";
+  if(q.includes('protein')) return "Most people need about 0.8g/kg body weight daily; active or muscle-building goals often need 1.2–2.0g/kg. Try the Protein Calculator for a precise target.";
+  if(q.includes('water')) return "A common guideline is ~35ml per kg of body weight, more if you're active or it's hot out. Check the Water Intake calculator for your number.";
+  if(q.includes('calorie')) return "Daily calorie needs depend on age, weight, height, activity and goal. Head to the Calorie Calculator — it uses the Mifflin-St Jeor formula.";
+  if(q.includes('lose weight') || q.includes('weight loss')) return "Weight loss generally comes from a moderate calorie deficit (~500 kcal/day), paired with protein and fiber-rich whole foods to stay full.";
+  if(q.includes('junk') || q.includes('avoid')) return "Foods high in added sugar, sodium and deep-fried oils (soda, chips, fried fast food) score lowest on our Health Score — try the Analyzer to check any food.";
+  if(q.includes('healthy') || q.includes('best food')) return "Whole, minimally-processed foods rich in fiber and protein — vegetables, legumes, lean proteins, whole grains — consistently score highest.";
+  if(q.includes('hi') || q.includes('hello')) return "Hey there! What would you like help with — a calculator, a food check, or a meal idea?";
+  return "Good question! I can help most with calories, BMI, protein, water intake, and judging whether a food is healthy — try asking me about one of those, or use the Analyzer for any specific food.";
+}
+function sendChat(){
+  const input=document.getElementById('chatInput');
+  const val=input.value.trim();
+  if(!val) return;
+  addMsg('user', val);
+  input.value='';
+  const body=document.getElementById('chatBody');
+  const typing=document.createElement('div');
+  typing.className='msg bot typing'; typing.id='typingMsg';
+  typing.innerHTML='<span></span><span></span><span></span>';
+  body.appendChild(typing); body.scrollTop=body.scrollHeight;
+  setTimeout(()=>{
+    document.getElementById('typingMsg')?.remove();
+    addMsg('bot', botReply(val));
+  }, 700);
+}
+
+/* ======================================================
+   AUTH MODAL
+====================================================== */
+function openAuth(){ document.getElementById('authModal').classList.add('open'); }
+function closeAuth(){ document.getElementById('authModal').classList.remove('open'); }
+function fakeLogin(){ closeAuth(); showToast('Logged in (demo mode) — dashboard synced'); }
+</script>
+</body>
+</html>
